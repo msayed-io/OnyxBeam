@@ -40,9 +40,9 @@ internal sealed class JavaScriptSerializer
             case JsonValueKind.String:
                 return element.GetString();
             case JsonValueKind.Number:
-                return element.TryGetInt32(out int intValue) ? intValue
-                    : element.TryGetInt64(out long longValue) ? longValue
-                    : element.GetDouble();
+                if (element.TryGetInt32(out int intValue)) return intValue;
+                if (element.TryGetInt64(out long longValue)) return longValue;
+                return element.GetDouble();
             case JsonValueKind.True:
                 return true;
             case JsonValueKind.False:
