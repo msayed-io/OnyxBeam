@@ -1,0 +1,74 @@
+name: WinUI 3 Modernization CI
+
+on:
+  push:
+    branches:
+      - modernization/**
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winui-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run legacy protocol and integration tests
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (!(Test-Path $csc)) { $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" }
+          if (!(Test-Path $csc)) { throw '.NET Framework C# compiler (csc.exe) was not found.' }
+          & $csc /nologo /target:exe /platform:anycpu /optimize+ /codepage:65001 /main:OnyxBeam.UnitTests.TestRunner /out:UnitTests.exe /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Web.Extensions.dll src\*.cs Tests\TestRunner.cs
+          if ($LASTEXITCODE -ne 0) { throw "Legacy test compilation failed with exit code $LASTEXITCODE" }
+          & .\UnitTests.exe
+          if ($LASTEXITCODE -ne 0) { throw "Legacy protocol/integration tests failed with exit code $LASTEXITCODE" }
+
+      - name: Run modern compatibility and hotkey checks
+        run: dotnet run --project Tests/ModernCoreChecks/ModernCoreChecks.csproj --configuration Release
+
+      - name: Publish self-contained WinUI 3 application
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish src/OnyxBeam.WinUI/OnyxBeam.WinUI.csproj --configuration Release --runtime win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true --output dist/OnyxBeam-win-x64
+          if ($LASTEXITCODE -ne 0) { throw "WinUI publish failed with exit code $LASTEXITCODE" }
+
+      - name: Validate complete runtime package and licensed font exclusion
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = 'dist/OnyxBeam-win-x64/OnyxBeam.exe'
+          if (!(Test-Path $exe)) { throw 'Expected OnyxBeam.exe was not published.' }
+          $sourceFonts = @(Get-ChildItem 'src/OnyxBeam.WinUI/Assets/Fonts' -Filter '*.otf' -Recurse -File -ErrorAction SilentlyContinue)
+          $runtimeFonts = @(Get-ChildItem 'dist/OnyxBeam-win-x64' -Filter '*.otf' -Recurse -File -ErrorAction SilentlyContinue)
+          if ($sourceFonts.Count -ne 0) { throw 'Raw Thmanyah OTF files must not be redistributed in the repository.' }
+          if ($runtimeFonts.Count -ne 0) { throw 'Raw Thmanyah OTF files must not be included in the release package.' }
+          $runtime = @(Get-ChildItem 'dist/OnyxBeam-win-x64' -File)
+          if ($runtime.Count -lt 5) { throw 'The published self-contained package appears incomplete.' }
+          Compress-Archive -Path 'dist/OnyxBeam-win-x64/*' -DestinationPath 'dist/OnyxBeam-win-x64.zip' -Force
+          if (!(Test-Path 'dist/OnyxBeam-win-x64.zip')) { throw 'Runtime package archive was not created.' }
+
+      - name: Upload unpackaged WinUI runtime bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: OnyxBeam-win-x64-${{ github.sha }}
+          path: dist/OnyxBeam-win-x64.zip
+          if-no-files-found: error
+          retention-days: 30

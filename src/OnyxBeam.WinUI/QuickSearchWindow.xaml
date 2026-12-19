@@ -1,0 +1,44 @@
+<Window
+    x:Class="OnyxBeam.QuickSearchWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Onyx Beam — بحث الحسابات"
+    FlowDirection="RightToLeft">
+    <Grid Background="{ThemeResource Onyx.Background}">
+        <Border Height="220" VerticalAlignment="Top" Background="{ThemeResource Onyx.TopGlow}" IsHitTestVisible="False" />
+        <Grid Margin="24" RowSpacing="14">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+            <Grid Grid.Row="0" ColumnSpacing="12">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <TextBox x:Name="SearchBox" Style="{StaticResource OnyxTextBox}" PlaceholderText="ابحث عن حساب…" FontSize="17" TextChanged="SearchBox_TextChanged" KeyDown="SearchBox_KeyDown" />
+                <Button Grid.Column="1" Content="إغلاق" Style="{StaticResource OnyxCapsuleButton}" Click="CloseButton_Click" />
+            </Grid>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+                <Ellipse x:Name="SearchStatusDot" Width="8" Height="8" Fill="{ThemeResource Onyx.Warning}" VerticalAlignment="Center" />
+                <TextBlock x:Name="SearchStatus" Text="جارٍ الاتصال" FontFamily="{ThemeResource Onyx.Font.Sans}" FontSize="12" Foreground="{ThemeResource Onyx.LabelSecondary}" />
+            </StackPanel>
+            <ListView x:Name="Results" Grid.Row="2" SelectionMode="Single" SelectionChanged="Results_SelectionChanged" KeyDown="Results_KeyDown" IsItemClickEnabled="True" ItemClick="Results_ItemClick" Background="Transparent" BorderThickness="0">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#FF1E1410" BorderBrush="#804A2A1C" BorderThickness="1" CornerRadius="14" Padding="16,13" Margin="0,0,0,9">
+                            <Grid ColumnSpacing="14">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <Border Width="38" Height="38" CornerRadius="12" Background="#FF2B1B14" BorderBrush="#52EB7228" BorderThickness="1">
+                                    <TextBlock Text="{Binding Initial}" FontFamily="{ThemeResource Onyx.Font.SerifDisplay}" FontSize="18" Foreground="{ThemeResource Onyx.AccentBright}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                    <TextBlock Text="{Binding Name}" FontFamily="{ThemeResource Onyx.Font.Sans}" FontSize="15" Foreground="{ThemeResource Onyx.Label}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding User}" FontFamily="{ThemeResource Onyx.Font.Sans}" FontSize="12" Foreground="{ThemeResource Onyx.LabelTertiary}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="↵" FontSize="18" Foreground="{ThemeResource Onyx.AccentBright}" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+            <Border Grid.Row="3" Background="#401E1410" BorderBrush="{ThemeResource Onyx.Border}" BorderThickness="1" CornerRadius="12" Padding="13">
+                <TextBlock x:Name="ResultMessage" Text="اكتب للبحث عن حساباتك" FontFamily="{ThemeResource Onyx.Font.Sans}" FontSize="13" Foreground="{ThemeResource Onyx.LabelSecondary}" TextWrapping="Wrap" HorizontalAlignment="Center" />
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

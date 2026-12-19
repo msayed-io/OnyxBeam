@@ -128,16 +128,16 @@ namespace OnyxBeam
 
     internal static class Ui
     {
-        public static readonly Color Bg = Color.FromArgb(11, 11, 13);
-        public static readonly Color Border = Color.FromArgb(42, 42, 46);
-        public static readonly Color Row = Color.FromArgb(29, 29, 32);
-        public static readonly Color Chip = Color.FromArgb(44, 44, 46);
-        public static readonly Color Text = Color.FromArgb(245, 245, 247);
-        public static readonly Color Dim = Color.FromArgb(142, 142, 147);
-        public static readonly Color Green = Color.FromArgb(48, 209, 88);
-        public static readonly Color Amber = Color.FromArgb(255, 214, 10);
-        public static readonly Color Red = Color.FromArgb(255, 69, 58);
-        public static readonly Color Grey = Color.FromArgb(99, 99, 102);
+        public static readonly Color Bg = Color.FromArgb(16, 11, 9);          // #100B09
+        public static readonly Color Border = Color.FromArgb(74, 42, 28);     // #4A2A1C
+        public static readonly Color Row = Color.FromArgb(30, 20, 16);        // #1E1410
+        public static readonly Color Chip = Color.FromArgb(43, 27, 20);       // #2B1B14
+        public static readonly Color Text = Color.FromArgb(255, 255, 255);    // #FFFFFF
+        public static readonly Color Dim = Color.FromArgb(212, 185, 170);     // #D4B9AA
+        public static readonly Color Green = Color.FromArgb(52, 211, 153);    // #34D399
+        public static readonly Color Amber = Color.FromArgb(255, 202, 58);    // #FFCA3A
+        public static readonly Color Red = Color.FromArgb(255, 59, 78);       // #FF3B4E
+        public static readonly Color Grey = Color.FromArgb(158, 138, 128);    // #9E8A80
 
         public static GraphicsPath Rounded(RectangleF r, float radius)
         {
@@ -170,12 +170,12 @@ namespace OnyxBeam
                     g.SmoothingMode = SmoothingMode.AntiAlias;
                     g.Clear(Color.Transparent);
                     using (GraphicsPath p = Rounded(new RectangleF(0, 0, size, size), size * 0.26f))
-                    using (SolidBrush b = new SolidBrush(Color.FromArgb(14, 14, 16)))
+                    using (SolidBrush b = new SolidBrush(Color.FromArgb(16, 11, 9)))
                     {
                         g.FillPath(b, p);
                     }
                     float m = size * 0.27f;
-                    using (Pen pen = new Pen(Color.White, Math.Max(2f, size * 0.11f)))
+                    using (Pen pen = new Pen(Color.FromArgb(236, 114, 43), Math.Max(2f, size * 0.11f)))
                     {
                         g.DrawEllipse(pen, m, m, size - 2 * m, size - 2 * m);
                     }

@@ -1,4 +1,4 @@
-name: Windows EXE Release
+name: Windows WinUI 3 Release
 
 on:
   push:
@@ -6,47 +6,36 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: windows-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build-release:
+  build-and-test:
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-2022
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      asset: ${{ steps.package.outputs.asset }}
+    permissions:
+      contents: read
     steps:
-      - name: Check out source
+      - name: Check out source and tags
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Run unit tests
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          if (!(Test-Path $csc)) { $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" }
-          if (!(Test-Path $csc)) { throw '.NET Framework C# compiler (csc.exe) was not found.' }
-          & $csc /nologo /target:exe /platform:anycpu /optimize+ /codepage:65001 /main:OnyxBeam.UnitTests.TestRunner /out:UnitTests.exe /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Web.Extensions.dll src\*.cs Tests\TestRunner.cs
-          if ($LASTEXITCODE -ne 0) { throw "Compilation failed with exit code $LASTEXITCODE" }
-          & .\UnitTests.exe
-          if ($LASTEXITCODE -ne 0) { throw "Unit tests failed with exit code $LASTEXITCODE" }
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
 
-      - name: Build OnyxBeam EXE
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          if (!(Test-Path $csc)) { $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" }
-          if (!(Test-Path $csc)) { throw '.NET Framework C# compiler (csc.exe) was not found.' }
-          & $csc /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /out:OnyxBeam.exe /win32icon:onyx.ico /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Web.Extensions.dll src\*.cs
-          if ($LASTEXITCODE -ne 0) { throw "Application build failed with exit code $LASTEXITCODE" }
-
-      - name: Choose next version and create release
-        id: release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Determine next release version
+        id: version
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
@@ -58,23 +47,83 @@ jobs:
             }
           }
           $latest = $versions | Sort-Object -Descending | Select-Object -First 1
-          if ($null -eq $latest) { $next = [version]::new(1,0,0) }
+          if ($null -eq $latest) { $next = [version]::new(2,0,0) }
           else { $next = [version]::new($latest.Major,$latest.Minor,$latest.Build + 1) }
-          $tag = "v$next"
-          $file = "OnyxBeam-$tag.exe"
-          Rename-Item -Path OnyxBeam.exe -NewName $file
-          "version=$tag" >> $env:GITHUB_OUTPUT
-          "file=$file" >> $env:GITHUB_OUTPUT
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git tag -a $tag -m "OnyxBeam $tag"
-          git push origin $tag
-          gh release create $tag $file --title "OnyxBeam $tag" --notes "Automated Windows build of OnyxBeam $tag."
+          $version = $next.ToString()
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=v$version" >> $env:GITHUB_OUTPUT
 
-      - name: Upload versioned EXE artifact
+      - name: Run legacy protocol and integration tests
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (!(Test-Path $csc)) { $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" }
+          if (!(Test-Path $csc)) { throw '.NET Framework C# compiler (csc.exe) was not found.' }
+          & $csc /nologo /target:exe /platform:anycpu /optimize+ /codepage:65001 /main:OnyxBeam.UnitTests.TestRunner /out:UnitTests.exe /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Web.Extensions.dll src\*.cs Tests\TestRunner.cs
+          if ($LASTEXITCODE -ne 0) { throw "Legacy test compilation failed with exit code $LASTEXITCODE" }
+          & .\UnitTests.exe
+          if ($LASTEXITCODE -ne 0) { throw "Legacy protocol/integration tests failed with exit code $LASTEXITCODE" }
+
+      - name: Run modern compatibility and hotkey checks
+        run: dotnet run --project Tests/ModernCoreChecks/ModernCoreChecks.csproj --configuration Release
+
+      - name: Publish self-contained WinUI 3 application
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish src/OnyxBeam.WinUI/OnyxBeam.WinUI.csproj --configuration Release --runtime win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -p:Version=${{ steps.version.outputs.version }} --output dist/OnyxBeam-win-x64
+          if ($LASTEXITCODE -ne 0) { throw "WinUI publish failed with exit code $LASTEXITCODE" }
+
+      - name: Validate runtime bundle and package
+        id: package
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = 'dist/OnyxBeam-win-x64'
+          if (!(Test-Path "$source/OnyxBeam.exe")) { throw 'Expected OnyxBeam.exe was not published.' }
+          $sourceFonts = @(Get-ChildItem 'src/OnyxBeam.WinUI/Assets/Fonts' -Filter '*.otf' -Recurse -File -ErrorAction SilentlyContinue)
+          $runtimeFonts = @(Get-ChildItem $source -Filter '*.otf' -Recurse -File -ErrorAction SilentlyContinue)
+          if ($sourceFonts.Count -ne 0) { throw 'Raw Thmanyah fonts must not be redistributed in the repository.' }
+          if ($runtimeFonts.Count -ne 0) { throw 'Raw Thmanyah fonts must not be included in the release package.' }
+          if ((Get-ChildItem $source -File).Count -lt 5) { throw 'The self-contained runtime bundle appears incomplete.' }
+          $version = '${{ steps.version.outputs.version }}'
+          Set-Content -Path "$source/VERSION.txt" -Value "OnyxBeam $version`nArchitecture: win-x64`nLaunch: OnyxBeam.exe`nThis is a complete runtime bundle; do not extract the EXE as a standalone app."
+          $asset = "OnyxBeam-$version-win-x64.zip"
+          Compress-Archive -Path "$source/*" -DestinationPath "dist/$asset" -Force
+          if (!(Test-Path "dist/$asset")) { throw 'Runtime package archive was not created.' }
+          "asset=$asset" >> $env:GITHUB_OUTPUT
+
+      - name: Upload versioned complete runtime bundle
         uses: actions/upload-artifact@v4
         with:
-          name: OnyxBeam-${{ steps.release.outputs.version }}
-          path: ${{ steps.release.outputs.file }}
+          name: OnyxBeam-${{ steps.version.outputs.version }}-win-x64
+          path: dist/${{ steps.package.outputs.asset }}
           if-no-files-found: error
           retention-days: 90
+
+  release:
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - name: Download tested runtime bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: OnyxBeam-${{ needs.build-and-test.outputs.version }}-win-x64
+          path: release-bundle
+
+      - name: Create GitHub release after successful tests and build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build-and-test.outputs.tag }}
+          RELEASE_ASSET: ${{ needs.build-and-test.outputs.asset }}
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $assetPath = Join-Path 'release-bundle' $env:RELEASE_ASSET
+          if (!(Test-Path $assetPath)) { throw "Release bundle not found: $assetPath" }
+          gh release create $env:RELEASE_TAG $assetPath --title "OnyxBeam $env:RELEASE_TAG" --notes "Automated WinUI 3 release. The ZIP includes OnyxBeam.exe and its complete self-contained runtime files. The EXE is not a standalone file." --target $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw "GitHub Release creation failed with exit code $LASTEXITCODE" }

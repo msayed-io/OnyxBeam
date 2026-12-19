@@ -115,7 +115,7 @@ namespace OnyxBeam
                         r.Exclude(sel);
                         g.FillRegion(dim, r);
                     }
-                    using (Pen p = new Pen(Color.White, 2f))
+                    using (Pen p = new Pen(Color.FromArgb(236, 114, 43), 2f))
                     {
                         g.DrawRectangle(p, sel);
                     }
@@ -129,7 +129,7 @@ namespace OnyxBeam
             Rectangle sb = Screen.FromPoint(Cursor.Position).Bounds;
             Rectangle pill = new Rectangle(sb.Left - vs.Left + sb.Width / 2 - 190, sb.Top - vs.Top + 28, 380, 40);
             using (GraphicsPath gp = Ui.Rounded(pill, 20))
-            using (SolidBrush pb = new SolidBrush(Color.FromArgb(235, 14, 14, 16)))
+            using (SolidBrush pb = new SolidBrush(Color.FromArgb(235, 16, 11, 9)))
             {
                 g.FillPath(pb, gp);
             }

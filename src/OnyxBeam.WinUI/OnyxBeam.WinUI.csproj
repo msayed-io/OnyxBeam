@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RootNamespace>OnyxBeam</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\OnyxBeam.ico</ApplicationIcon>
+    <UseWinUI>true</UseWinUI>
+    <UseWindowsForms>true</UseWindowsForms>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>false</EnableMsixTooling>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>14.0</LangVersion>
+    <AssemblyName>OnyxBeam</AssemblyName>
+    <Version>2.0.0</Version>
+    <FileVersion>2.0.0.0</FileVersion>
+    <InformationalVersion>2.0.0</InformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Config.cs" Link="LegacyCore\Config.cs" />
+    <Compile Include="..\Crypto.cs" Link="LegacyCore\Crypto.cs" />
+    <Compile Include="..\Link.cs" Link="LegacyCore\Link.cs" />
+    <Compile Include="..\Native.cs" Link="LegacyCore\Native.cs" />
+    <Compile Include="..\Qr.cs" Link="LegacyCore\Qr.cs" />
+    <Compile Include="..\Typer.cs" Link="LegacyCore\Typer.cs" />
+    <Compile Include="..\RegionSelector.cs" Link="LegacyCore\RegionSelector.cs" />
+    <Compile Include="..\DemoPhone.cs" Link="LegacyCore\DemoPhone.cs" />
+    <Compile Include="..\SelfTest.cs" Link="LegacyCore\SelfTest.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\OnyxBeam.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
