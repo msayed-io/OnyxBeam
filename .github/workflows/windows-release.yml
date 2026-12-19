@@ -1,0 +1,70 @@
+name: Windows EXE Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-release:
+    runs-on: windows-2022
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build and test OnyxBeam
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (!(Test-Path $csc)) { $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" }
+          if (!(Test-Path $csc)) { throw '.NET Framework C# compiler (csc.exe) was not found.' }
+          & $csc /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /out:OnyxBeam.exe /win32icon:onyx.ico /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Web.Extensions.dll src\*.cs
+          if ($LASTEXITCODE -ne 0) { throw "Compilation failed with exit code $LASTEXITCODE" }
+          & .\OnyxBeam.exe --selftest
+          if ($LASTEXITCODE -ne 0) { throw "Self-test failed with exit code $LASTEXITCODE" }
+
+      - name: Choose next version and create release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git fetch --tags --force
+          $versions = @()
+          foreach ($tag in (git tag --list 'v*')) {
+            if ($tag -match '^v(\d+)\.(\d+)\.(\d+)$') {
+              $versions += [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
+            }
+          }
+          $latest = $versions | Sort-Object -Descending | Select-Object -First 1
+          if ($null -eq $latest) { $next = [version]::new(1,0,0) }
+          else { $next = [version]::new($latest.Major,$latest.Minor,$latest.Build + 1) }
+          $tag = "v$next"
+          $file = "OnyxBeam-$tag.exe"
+          Rename-Item -Path OnyxBeam.exe -NewName $file
+          "version=$tag" >> $env:GITHUB_OUTPUT
+          "file=$file" >> $env:GITHUB_OUTPUT
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git tag -a $tag -m "OnyxBeam $tag"
+          git push origin $tag
+          gh release create $tag $file --title "OnyxBeam $tag" --notes "Automated Windows build of OnyxBeam $tag."
+
+      - name: Upload versioned EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OnyxBeam-${{ steps.release.outputs.version }}
+          path: ${{ steps.release.outputs.file }}
+          if-no-files-found: error
+          retention-days: 90
