@@ -2,9 +2,8 @@
     x:Class="OnyxBeam.QuickSearchWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Onyx Beam — بحث الحسابات"
-    FlowDirection="RightToLeft">
-    <Grid Background="{ThemeResource Onyx.Background}">
+    Title="Onyx Beam — بحث الحسابات">
+    <Grid FlowDirection="RightToLeft" Background="{ThemeResource Onyx.Background}">
         <Border Height="220" VerticalAlignment="Top" Background="{ThemeResource Onyx.TopGlow}" IsHitTestVisible="False" />
         <Grid Margin="24" RowSpacing="14">
             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
