@@ -55,7 +55,7 @@ public sealed partial class QuickSearchWindow : Window
     private void QuickSearchWindow_Activated(object sender, WindowActivatedEventArgs args)
     {
         if (args.WindowActivationState == WindowActivationState.Deactivated && _visible)
-            DispatcherQueue.TryEnqueue(HideSearch);
+            DispatcherQueue.TryEnqueue(() => HideSearch());
     }
 
     private async Task BootstrapAsync()

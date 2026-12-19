@@ -175,7 +175,7 @@ public sealed partial class MainWindow : Window
 
     private FormsNotifyIcon CreateTray()
     {
-        var menu = new FormsContextMenuStrip { RightToLeft = RightToLeft.Yes, Font = new System.Drawing.Font("Segoe UI", 10f) };
+        var menu = new FormsContextMenuStrip { RightToLeft = System.Windows.Forms.RightToLeft.Yes, Font = new System.Drawing.Font("Segoe UI", 10f) };
         menu.Items.Add("فتح Onyx Beam", null, (_, _) => ShowDashboard());
         menu.Items.Add("فتح شريط البحث   (" + Cfg.HotkeyBar + ")", null, (_, _) => OpenBeam());
         menu.Items.Add("تحديد وإرسال QR   (" + Cfg.HotkeyQr + ")", null, async (_, _) => await SendQrAsync());
