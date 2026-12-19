@@ -21,7 +21,19 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Build and test OnyxBeam
+      - name: Run unit tests
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (!(Test-Path $csc)) { $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" }
+          if (!(Test-Path $csc)) { throw '.NET Framework C# compiler (csc.exe) was not found.' }
+          & $csc /nologo /target:exe /platform:anycpu /optimize+ /codepage:65001 /main:OnyxBeam.UnitTests.TestRunner /out:UnitTests.exe /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Web.Extensions.dll src\*.cs Tests\TestRunner.cs
+          if ($LASTEXITCODE -ne 0) { throw "Compilation failed with exit code $LASTEXITCODE" }
+          & .\UnitTests.exe
+          if ($LASTEXITCODE -ne 0) { throw "Unit tests failed with exit code $LASTEXITCODE" }
+
+      - name: Build OnyxBeam EXE
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
@@ -29,9 +41,7 @@ jobs:
           if (!(Test-Path $csc)) { $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" }
           if (!(Test-Path $csc)) { throw '.NET Framework C# compiler (csc.exe) was not found.' }
           & $csc /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /out:OnyxBeam.exe /win32icon:onyx.ico /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Web.Extensions.dll src\*.cs
-          if ($LASTEXITCODE -ne 0) { throw "Compilation failed with exit code $LASTEXITCODE" }
-          & .\OnyxBeam.exe --selftest
-          if ($LASTEXITCODE -ne 0) { throw "Self-test failed with exit code $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "Application build failed with exit code $LASTEXITCODE" }
 
       - name: Choose next version and create release
         id: release

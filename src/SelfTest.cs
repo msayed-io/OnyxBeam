@@ -21,6 +21,13 @@ namespace OnyxBeam
 
         public static void Run()
         {
+            Run(true);
+        }
+
+        public static int Run(bool showDialog)
+        {
+            Lines.Clear();
+            fails = 0;
             byte[] K = Crypto.FromHex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f");
             byte[] pcId = Crypto.FromHex("6465666768696a6b6c6d6e6f70717273");
             byte[] nc = Crypto.FromHex("101112131415161718191a1b1c1d1e1f");
@@ -99,9 +106,18 @@ namespace OnyxBeam
                 Check("اختبار الاتصال التجريبي فشل: " + ex.Message, false);
             }
             string head = fails == 0 ? "نجحت كل الاختبارات ✓" : "فشل " + fails + " اختبار ✗ — صوّر هذه النافذة وأرسلها لي";
-            MessageBox.Show(head + "\n\n" + string.Join("\n", Lines.ToArray()), "Onyx Beam — الاختبار الذاتي",
-                MessageBoxButtons.OK, fails == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning,
-                MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+            if (showDialog)
+            {
+                MessageBox.Show(head + "\n\n" + string.Join("\n", Lines.ToArray()), "Onyx Beam — الاختبار الذاتي",
+                    MessageBoxButtons.OK, fails == 0 ? MessageBoxIcon.Information : MessageBoxIcon.Warning,
+                    MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+            }
+            else
+            {
+                Console.WriteLine(head);
+                for (int i = 0; i < Lines.Count; i++) Console.WriteLine(Lines[i]);
+            }
+            return fails;
         }
 
         static string Repeat(string s, int n)
