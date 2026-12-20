@@ -111,6 +111,18 @@ jobs:
           if ($install.ExitCode -ne 0) { throw "Silent installer smoke test failed with exit code $($install.ExitCode)" }
           if (!(Test-Path (Join-Path $installDir 'OnyxBeam.exe'))) { throw 'Installed app executable is missing.' }
           if (@(Get-ChildItem $installDir -Filter '*.otf' -Recurse -File).Count -ne 5) { throw 'Installed app does not contain all five font files.' }
+          $installedExe = Join-Path $installDir 'OnyxBeam.exe'
+          $appProcess = Start-Process -FilePath $installedExe -PassThru
+          Start-Sleep -Seconds 20
+          $appProcess.Refresh()
+          if ($appProcess.HasExited) {
+            $exitCode = $appProcess.ExitCode
+            $events = @(Get-WinEvent -FilterHashtable @{LogName='Application'; Id=1000,1001; StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'OnyxBeam' } | Select-Object -First 4)
+            foreach ($event in $events) { Write-Host $event.Message }
+            throw "OnyxBeam exited during startup smoke test (exit code $exitCode)."
+          }
+          Write-Host 'OnyxBeam remained running after startup smoke test.'
+          Stop-Process -Id $appProcess.Id -Force
           $uninstaller = Join-Path $installDir 'unins000.exe'
           if (!(Test-Path $uninstaller)) { throw 'Installed app uninstaller is missing.' }
           $remove = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
