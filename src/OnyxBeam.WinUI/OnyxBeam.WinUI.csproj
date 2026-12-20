@@ -37,6 +37,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="Assets\Fonts\**\*.otf" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\OnyxBeam.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

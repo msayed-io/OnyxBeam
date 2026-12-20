@@ -32,13 +32,11 @@
                 <GradientStop Color="#001E1410" Offset="0.48" />
                 <GradientStop Color="#14261610" Offset="1" />
             </LinearGradientBrush>
-            <!-- Font files are not redistributed: Thmanyah permits use within products but forbids
-                 sharing raw font files or making them extractable. Use installed Windows families. -->
-            <FontFamily x:Key="Onyx.Font.Sans">Segoe UI</FontFamily>
-            <FontFamily x:Key="Onyx.Font.SerifText">Georgia</FontFamily>
-            <FontFamily x:Key="Onyx.Font.SerifDisplay">Georgia</FontFamily>
-            <FontFamily x:Key="Onyx.Font.SerifDisplayBlack">Georgia</FontFamily>
-            <FontFamily x:Key="Onyx.Font.SerifTextMedium">Georgia</FontFamily>
+            <FontFamily x:Key="Onyx.Font.Sans">ms-appx:///Assets/Fonts/thmanyah_sans_regular.otf#thmanyah sans</FontFamily>
+            <FontFamily x:Key="Onyx.Font.SerifText">ms-appx:///Assets/Fonts/thmanyah_serif_text_regular.otf#thmanyah serif text</FontFamily>
+            <FontFamily x:Key="Onyx.Font.SerifDisplay">ms-appx:///Assets/Fonts/thmanyah_serif_display_bold.otf#thmanyah serif display</FontFamily>
+            <FontFamily x:Key="Onyx.Font.SerifDisplayBlack">ms-appx:///Assets/Fonts/thmanyah_serif_display_black.otf#thmanyah serif display</FontFamily>
+            <FontFamily x:Key="Onyx.Font.SerifTextMedium">ms-appx:///Assets/Fonts/thmanyah_serif_text_medium.otf#thmanyah serif text</FontFamily>
             <x:Double x:Key="Onyx.Radius.Card">26</x:Double>
             <x:Double x:Key="Onyx.Radius.SheetTop">38</x:Double>
             <x:Double x:Key="Onyx.Radius.Badge">12</x:Double>

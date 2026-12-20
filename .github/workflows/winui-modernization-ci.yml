@@ -50,16 +50,22 @@ jobs:
           dotnet publish src/OnyxBeam.WinUI/OnyxBeam.WinUI.csproj --configuration Release --runtime win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true --output dist/OnyxBeam-win-x64
           if ($LASTEXITCODE -ne 0) { throw "WinUI publish failed with exit code $LASTEXITCODE" }
 
-      - name: Validate complete runtime package and licensed font exclusion
+      - name: Validate complete runtime package and five bundled fonts
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           $exe = 'dist/OnyxBeam-win-x64/OnyxBeam.exe'
           if (!(Test-Path $exe)) { throw 'Expected OnyxBeam.exe was not published.' }
-          $sourceFonts = @(Get-ChildItem 'src/OnyxBeam.WinUI/Assets/Fonts' -Filter '*.otf' -Recurse -File -ErrorAction SilentlyContinue)
+          $expectedFonts = @('thmanyah_sans_regular.otf','thmanyah_serif_text_regular.otf','thmanyah_serif_text_medium.otf','thmanyah_serif_display_bold.otf','thmanyah_serif_display_black.otf')
+          $sourceFonts = @(Get-ChildItem 'src/OnyxBeam.WinUI/Assets/Fonts' -Filter '*.otf' -Recurse -File)
           $runtimeFonts = @(Get-ChildItem 'dist/OnyxBeam-win-x64' -Filter '*.otf' -Recurse -File -ErrorAction SilentlyContinue)
-          if ($sourceFonts.Count -ne 0) { throw 'Raw Thmanyah OTF files must not be redistributed in the repository.' }
-          if ($runtimeFonts.Count -ne 0) { throw 'Raw Thmanyah OTF files must not be included in the release package.' }
+          if ($sourceFonts.Count -ne 5) { throw "Expected 5 OTF files in source; found $($sourceFonts.Count)." }
+          if ($runtimeFonts.Count -ne 5) { throw "Expected 5 OTF files in runtime package; found $($runtimeFonts.Count)." }
+          $expectedNames = @($expectedFonts | Sort-Object)
+          $sourceNames = @($sourceFonts | ForEach-Object Name | Sort-Object)
+          $runtimeNames = @($runtimeFonts | ForEach-Object Name | Sort-Object)
+          if (@(Compare-Object $expectedNames $sourceNames).Count -gt 0) { throw 'Source OTF names do not match the five expected fonts.' }
+          if (@(Compare-Object $expectedNames $runtimeNames).Count -gt 0) { throw 'Packaged OTF names do not match the five expected fonts.' }
           $runtime = @(Get-ChildItem 'dist/OnyxBeam-win-x64' -File)
           if ($runtime.Count -lt 5) { throw 'The published self-contained package appears incomplete.' }
           Compress-Archive -Path 'dist/OnyxBeam-win-x64/*' -DestinationPath 'dist/OnyxBeam-win-x64.zip' -Force

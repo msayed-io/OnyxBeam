@@ -82,10 +82,16 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $source = 'dist/OnyxBeam-win-x64'
           if (!(Test-Path "$source/OnyxBeam.exe")) { throw 'Expected OnyxBeam.exe was not published.' }
-          $sourceFonts = @(Get-ChildItem 'src/OnyxBeam.WinUI/Assets/Fonts' -Filter '*.otf' -Recurse -File -ErrorAction SilentlyContinue)
+          $expectedFonts = @('thmanyah_sans_regular.otf','thmanyah_serif_text_regular.otf','thmanyah_serif_text_medium.otf','thmanyah_serif_display_bold.otf','thmanyah_serif_display_black.otf')
+          $sourceFonts = @(Get-ChildItem 'src/OnyxBeam.WinUI/Assets/Fonts' -Filter '*.otf' -Recurse -File)
           $runtimeFonts = @(Get-ChildItem $source -Filter '*.otf' -Recurse -File -ErrorAction SilentlyContinue)
-          if ($sourceFonts.Count -ne 0) { throw 'Raw Thmanyah fonts must not be redistributed in the repository.' }
-          if ($runtimeFonts.Count -ne 0) { throw 'Raw Thmanyah fonts must not be included in the release package.' }
+          if ($sourceFonts.Count -ne 5) { throw "Expected 5 OTF files in source; found $($sourceFonts.Count)." }
+          if ($runtimeFonts.Count -ne 5) { throw "Expected 5 OTF files in runtime bundle; found $($runtimeFonts.Count)." }
+          $expectedNames = @($expectedFonts | Sort-Object)
+          $sourceNames = @($sourceFonts | ForEach-Object Name | Sort-Object)
+          $runtimeNames = @($runtimeFonts | ForEach-Object Name | Sort-Object)
+          if (@(Compare-Object $expectedNames $sourceNames).Count -gt 0) { throw 'Source OTF names do not match the five expected fonts.' }
+          if (@(Compare-Object $expectedNames $runtimeNames).Count -gt 0) { throw 'Packaged OTF names do not match the five expected fonts.' }
           if ((Get-ChildItem $source -File).Count -lt 5) { throw 'The self-contained runtime bundle appears incomplete.' }
           $version = '${{ steps.version.outputs.version }}'
           Set-Content -Path "$source/VERSION.txt" -Value "OnyxBeam $version`nArchitecture: win-x64`nLaunch: OnyxBeam.exe`nThis is a complete runtime bundle; do not extract the EXE as a standalone app."
