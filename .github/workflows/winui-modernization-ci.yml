@@ -43,38 +43,32 @@ jobs:
       - name: Run modern compatibility and hotkey checks
         run: dotnet run --project Tests/ModernCoreChecks/ModernCoreChecks.csproj --configuration Release
 
-      - name: Publish self-contained WinUI 3 application
+      - name: Publish self-contained single-file WinUI 3 executable
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           dotnet publish src/OnyxBeam.WinUI/OnyxBeam.WinUI.csproj --configuration Release --runtime win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true --output dist/OnyxBeam-win-x64
           if ($LASTEXITCODE -ne 0) { throw "WinUI publish failed with exit code $LASTEXITCODE" }
 
-      - name: Validate complete runtime package and five bundled fonts
+      - name: Validate single-file EXE and five source fonts
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           $exe = 'dist/OnyxBeam-win-x64/OnyxBeam.exe'
-          if (!(Test-Path $exe)) { throw 'Expected OnyxBeam.exe was not published.' }
+          if (!(Test-Path $exe)) { throw 'Expected single-file OnyxBeam.exe was not published.' }
+          if ((Get-Item $exe).Length -lt 20MB) { throw 'Published EXE is unexpectedly small for the self-contained WinUI runtime.' }
           $expectedFonts = @('thmanyah_sans_regular.otf','thmanyah_serif_text_regular.otf','thmanyah_serif_text_medium.otf','thmanyah_serif_display_bold.otf','thmanyah_serif_display_black.otf')
           $sourceFonts = @(Get-ChildItem 'src/OnyxBeam.WinUI/Assets/Fonts' -Filter '*.otf' -Recurse -File)
-          $runtimeFonts = @(Get-ChildItem 'dist/OnyxBeam-win-x64' -Filter '*.otf' -Recurse -File -ErrorAction SilentlyContinue)
           if ($sourceFonts.Count -ne 5) { throw "Expected 5 OTF files in source; found $($sourceFonts.Count)." }
-          if ($runtimeFonts.Count -ne 5) { throw "Expected 5 OTF files in runtime package; found $($runtimeFonts.Count)." }
           $expectedNames = @($expectedFonts | Sort-Object)
           $sourceNames = @($sourceFonts | ForEach-Object Name | Sort-Object)
-          $runtimeNames = @($runtimeFonts | ForEach-Object Name | Sort-Object)
           if (@(Compare-Object $expectedNames $sourceNames).Count -gt 0) { throw 'Source OTF names do not match the five expected fonts.' }
-          if (@(Compare-Object $expectedNames $runtimeNames).Count -gt 0) { throw 'Packaged OTF names do not match the five expected fonts.' }
-          $runtime = @(Get-ChildItem 'dist/OnyxBeam-win-x64' -File)
-          if ($runtime.Count -lt 5) { throw 'The published self-contained package appears incomplete.' }
-          Compress-Archive -Path 'dist/OnyxBeam-win-x64/*' -DestinationPath 'dist/OnyxBeam-win-x64.zip' -Force
-          if (!(Test-Path 'dist/OnyxBeam-win-x64.zip')) { throw 'Runtime package archive was not created.' }
+          Copy-Item -LiteralPath $exe -Destination 'dist/OnyxBeam-win-x64.exe' -Force
 
-      - name: Upload unpackaged WinUI runtime bundle
+      - name: Upload single-file WinUI executable
         uses: actions/upload-artifact@v4
         with:
           name: OnyxBeam-win-x64-${{ github.sha }}
-          path: dist/OnyxBeam-win-x64.zip
+          path: dist/OnyxBeam-win-x64.exe
           if-no-files-found: error
           retention-days: 30

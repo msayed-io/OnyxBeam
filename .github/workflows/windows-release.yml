@@ -68,42 +68,38 @@ jobs:
       - name: Run modern compatibility and hotkey checks
         run: dotnet run --project Tests/ModernCoreChecks/ModernCoreChecks.csproj --configuration Release
 
-      - name: Publish self-contained WinUI 3 application
+      - name: Publish self-contained single-file WinUI 3 executable
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           dotnet publish src/OnyxBeam.WinUI/OnyxBeam.WinUI.csproj --configuration Release --runtime win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -p:Version=${{ steps.version.outputs.version }} --output dist/OnyxBeam-win-x64
           if ($LASTEXITCODE -ne 0) { throw "WinUI publish failed with exit code $LASTEXITCODE" }
 
-      - name: Validate runtime bundle and package
+      - name: Validate and name the single-file EXE
         id: package
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           $source = 'dist/OnyxBeam-win-x64'
-          if (!(Test-Path "$source/OnyxBeam.exe")) { throw 'Expected OnyxBeam.exe was not published.' }
+          $exe = Join-Path $source 'OnyxBeam.exe'
+          if (!(Test-Path $exe)) { throw 'Expected single-file OnyxBeam.exe was not published.' }
+          if ((Get-Item $exe).Length -lt 20MB) { throw 'Published EXE is unexpectedly small for the self-contained WinUI runtime.' }
           $expectedFonts = @('thmanyah_sans_regular.otf','thmanyah_serif_text_regular.otf','thmanyah_serif_text_medium.otf','thmanyah_serif_display_bold.otf','thmanyah_serif_display_black.otf')
           $sourceFonts = @(Get-ChildItem 'src/OnyxBeam.WinUI/Assets/Fonts' -Filter '*.otf' -Recurse -File)
-          $runtimeFonts = @(Get-ChildItem $source -Filter '*.otf' -Recurse -File -ErrorAction SilentlyContinue)
           if ($sourceFonts.Count -ne 5) { throw "Expected 5 OTF files in source; found $($sourceFonts.Count)." }
-          if ($runtimeFonts.Count -ne 5) { throw "Expected 5 OTF files in runtime bundle; found $($runtimeFonts.Count)." }
           $expectedNames = @($expectedFonts | Sort-Object)
           $sourceNames = @($sourceFonts | ForEach-Object Name | Sort-Object)
-          $runtimeNames = @($runtimeFonts | ForEach-Object Name | Sort-Object)
           if (@(Compare-Object $expectedNames $sourceNames).Count -gt 0) { throw 'Source OTF names do not match the five expected fonts.' }
-          if (@(Compare-Object $expectedNames $runtimeNames).Count -gt 0) { throw 'Packaged OTF names do not match the five expected fonts.' }
-          if ((Get-ChildItem $source -File).Count -lt 5) { throw 'The self-contained runtime bundle appears incomplete.' }
           $version = '${{ steps.version.outputs.version }}'
-          Set-Content -Path "$source/VERSION.txt" -Value "OnyxBeam $version`nArchitecture: win-x64`nLaunch: OnyxBeam.exe`nThis is a complete runtime bundle; do not extract the EXE as a standalone app."
-          $asset = "OnyxBeam-$version-win-x64.zip"
-          Compress-Archive -Path "$source/*" -DestinationPath "dist/$asset" -Force
-          if (!(Test-Path "dist/$asset")) { throw 'Runtime package archive was not created.' }
+          $asset = "OnyxBeam-v$version.exe"
+          Copy-Item -LiteralPath $exe -Destination "dist/$asset" -Force
+          if (!(Test-Path "dist/$asset")) { throw 'Versioned single-file EXE was not created.' }
           "asset=$asset" >> $env:GITHUB_OUTPUT
 
-      - name: Upload versioned complete runtime bundle
+      - name: Upload versioned single-file EXE
         uses: actions/upload-artifact@v4
         with:
-          name: OnyxBeam-${{ steps.version.outputs.version }}-win-x64
+          name: OnyxBeam-v${{ steps.build-and-test.outputs.version }}
           path: dist/${{ steps.package.outputs.asset }}
           if-no-files-found: error
           retention-days: 90
@@ -118,10 +114,10 @@ jobs:
       - name: Check out release commit
         uses: actions/checkout@v4
 
-      - name: Download tested runtime bundle
+      - name: Download tested single-file EXE
         uses: actions/download-artifact@v4
         with:
-          name: OnyxBeam-${{ needs.build-and-test.outputs.version }}-win-x64
+          name: OnyxBeam-v${{ needs.build-and-test.outputs.version }}
           path: release-bundle
 
       - name: Create GitHub release after successful tests and build
@@ -134,5 +130,5 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $assetPath = Join-Path 'release-bundle' $env:RELEASE_ASSET
           if (!(Test-Path $assetPath)) { throw "Release bundle not found: $assetPath" }
-          gh release create $env:RELEASE_TAG $assetPath --title "OnyxBeam $env:RELEASE_TAG" --notes "Automated WinUI 3 release. The ZIP includes OnyxBeam.exe and its complete self-contained runtime files. The EXE is not a standalone file." --target $env:GITHUB_SHA
+          gh release create $env:RELEASE_TAG $assetPath --title "OnyxBeam $env:RELEASE_TAG" --notes "Automated self-contained single-file WinUI 3 executable for Windows x64. Bundled dependencies are extracted to a temporary directory on first launch. This is a direct EXE download, not an MSIX installer." --target $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw "GitHub Release creation failed with exit code $LASTEXITCODE" }
