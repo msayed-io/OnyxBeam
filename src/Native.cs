@@ -2,7 +2,6 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
-using System.Windows.Forms;
 
 namespace OnyxBeam
 {
@@ -43,7 +42,6 @@ namespace OnyxBeam
 
     internal static class Native
     {
-        public const int WM_HOTKEY = 0x0312;
         public const uint MOD_ALT = 0x0001;
         public const uint MOD_CONTROL = 0x0002;
         public const uint MOD_SHIFT = 0x0004;
@@ -69,34 +67,11 @@ namespace OnyxBeam
         [DllImport("user32.dll")]
         public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
         [DllImport("user32.dll")]
-        public static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
-        [DllImport("dwmapi.dll")]
-        public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
-        [DllImport("user32.dll")]
-        public static extern bool SetProcessDPIAware();
-        [DllImport("user32.dll")]
         public static extern short GetAsyncKeyState(int vKey);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        public static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, string lParam);
-        [DllImport("gdi32.dll")]
-        public static extern IntPtr CreateRoundRectRgn(int l, int t, int r, int b, int w, int h);
-        [DllImport("user32.dll")]
-        public static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool redraw);
         [DllImport("user32.dll")]
         public static extern bool DestroyIcon(IntPtr handle);
         [DllImport("user32.dll", SetLastError = true)]
         public static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
-
-        /// يخفي النافذة من لقطات الشاشة ومشاركة الشاشة (ويندوز 10 نسخة 2004 فما فوق).
-        public static void HideFromCapture(IntPtr hwnd)
-        {
-            try
-            {
-                if (!SetWindowDisplayAffinity(hwnd, 0x11)) // WDA_EXCLUDEFROMCAPTURE
-                    SetWindowDisplayAffinity(hwnd, 0x01);  // WDA_MONITOR (تظهر سوداء في التصوير)
-            }
-            catch (Exception) { }
-        }
 
         /// يجبر ويندوز على إعطاء التركيز للنافذة.
         public static void ForceForeground(IntPtr hwnd)
@@ -128,16 +103,7 @@ namespace OnyxBeam
 
     internal static class Ui
     {
-        public static readonly Color Bg = Color.FromArgb(16, 11, 9);          // #100B09
-        public static readonly Color Border = Color.FromArgb(74, 42, 28);     // #4A2A1C
-        public static readonly Color Row = Color.FromArgb(30, 20, 16);        // #1E1410
-        public static readonly Color Chip = Color.FromArgb(43, 27, 20);       // #2B1B14
         public static readonly Color Text = Color.FromArgb(255, 255, 255);    // #FFFFFF
-        public static readonly Color Dim = Color.FromArgb(212, 185, 170);     // #D4B9AA
-        public static readonly Color Green = Color.FromArgb(52, 211, 153);    // #34D399
-        public static readonly Color Amber = Color.FromArgb(255, 202, 58);    // #FFCA3A
-        public static readonly Color Red = Color.FromArgb(255, 59, 78);       // #FF3B4E
-        public static readonly Color Grey = Color.FromArgb(158, 138, 128);    // #9E8A80
 
         public static GraphicsPath Rounded(RectangleF r, float radius)
         {
@@ -151,14 +117,6 @@ namespace OnyxBeam
             p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
             p.CloseFigure();
             return p;
-        }
-
-        public static float Scale(Control c)
-        {
-            using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
-            {
-                return g.DpiX / 96f;
-            }
         }
 
         public static Icon MakeIcon(int size)

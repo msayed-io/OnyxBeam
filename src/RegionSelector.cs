@@ -128,7 +128,7 @@ namespace OnyxBeam
             g.SmoothingMode = SmoothingMode.AntiAlias;
             Rectangle sb = Screen.FromPoint(Cursor.Position).Bounds;
             Rectangle pill = new Rectangle(sb.Left - vs.Left + sb.Width / 2 - 190, sb.Top - vs.Top + 28, 380, 40);
-            using (GraphicsPath gp = Ui.Rounded(pill, 20))
+            using (GraphicsPath gp = Ui.Rounded(pill, 10))
             using (SolidBrush pb = new SolidBrush(Color.FromArgb(235, 16, 11, 9)))
             {
                 g.FillPath(pb, gp);

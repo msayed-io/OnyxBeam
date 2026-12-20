@@ -20,7 +20,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                        <Border Width="48" Height="48" CornerRadius="16" Background="#FF2B1B14" BorderBrush="{ThemeResource Onyx.BorderTop}" BorderThickness="1">
+                        <Border Width="48" Height="48" CornerRadius="12" Background="#FF2B1B14" BorderBrush="{ThemeResource Onyx.BorderTop}" BorderThickness="1">
                             <TextBlock Text="◈" FontSize="24" Foreground="{ThemeResource Onyx.AccentBright}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <StackPanel Spacing="1">
@@ -29,12 +29,12 @@
                         </StackPanel>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <Button x:Name="PairButton" Style="{StaticResource OnyxCapsuleButton}" Content="ربط الهاتف" Click="PairButton_Click" />
-                        <Button Style="{StaticResource OnyxCapsuleButton}" Content="؟" Click="HelpButton_Click" ToolTipService.ToolTip="حول Onyx Beam" />
+                        <Button x:Name="PairButton" Style="{StaticResource OnyxButton}" Content="ربط الهاتف" Click="PairButton_Click" />
+                        <Button Style="{StaticResource OnyxButton}" Content="؟" Click="HelpButton_Click" ToolTipService.ToolTip="حول Onyx Beam" />
                     </StackPanel>
                 </Grid>
 
-                <Border Grid.Row="1" Style="{StaticResource OnyxCard}" Background="{ThemeResource Onyx.SurfaceElevated}" Padding="24" Margin="0,0,0,18">
+                <Border Grid.Row="1" Style="{StaticResource OnyxCard}" Background="{ThemeResource Onyx.SurfaceElevated}" Padding="20" Margin="0,0,0,18">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -67,7 +67,7 @@
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                 <TextBox x:Name="BarHotkeyBox" Grid.Row="0" Grid.Column="0" Style="{StaticResource OnyxTextBox}" Header="فتح شريط البحث" PlaceholderText="مثال: Ctrl+Alt+O" />
-                                <Button Grid.Row="0" Grid.Column="1" Content="حفظ" Style="{StaticResource OnyxCapsuleButton}" Click="SaveHotkeys_Click" VerticalAlignment="Bottom" />
+                                <Button Grid.Row="0" Grid.Column="1" Content="حفظ" Style="{StaticResource OnyxButton}" Click="SaveHotkeys_Click" VerticalAlignment="Bottom" />
                                 <TextBox x:Name="QrHotkeyBox" Grid.Row="1" Grid.Column="0" Style="{StaticResource OnyxTextBox}" Header="إرسال QR" PlaceholderText="مثال: Ctrl+Alt+Q" />
                                 <TextBlock Grid.Row="1" Grid.Column="1" Text="مفتاح QR" Foreground="{ThemeResource Onyx.LabelTertiary}" VerticalAlignment="Center" Margin="12,22,0,0" />
                             </Grid>
@@ -106,12 +106,12 @@
                         <StackPanel Spacing="12">
                             <TextBlock Text="رمز QR للشاشة" FontFamily="{ThemeResource Onyx.Font.SerifDisplay}" FontSize="20" Foreground="{ThemeResource Onyx.Label}" />
                             <TextBlock Text="اختر منطقة من الشاشة لإرسالها إلى هاتفك عبر الاتصال المشفّر." FontFamily="{ThemeResource Onyx.Font.Sans}" FontSize="13" Foreground="{ThemeResource Onyx.LabelSecondary}" TextWrapping="Wrap" />
-                            <Button Content="تحديد منطقة وإرسالها" Style="{StaticResource OnyxCapsuleButton}" Click="SendQrButton_Click" HorizontalAlignment="Right" />
+                            <Button Content="تحديد منطقة وإرسالها" Style="{StaticResource OnyxButton}" Click="SendQrButton_Click" HorizontalAlignment="Right" />
                         </StackPanel>
                     </Border>
                 </Grid>
 
-                <Border Grid.Row="4" Background="#401E1410" BorderBrush="{ThemeResource Onyx.Border}" BorderThickness="1" CornerRadius="16" Padding="16,12">
+                <Border Grid.Row="4" Background="#401E1410" BorderBrush="{ThemeResource Onyx.Border}" BorderThickness="1" CornerRadius="12" Padding="16,12">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <TextBlock x:Name="FooterStatus" Text="جاهز" FontFamily="{ThemeResource Onyx.Font.Sans}" FontSize="12" Foreground="{ThemeResource Onyx.LabelSecondary}" VerticalAlignment="Center" />

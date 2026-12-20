@@ -7,6 +7,7 @@ namespace OnyxBeam;
 public partial class App : Application
 {
     private Mutex _instanceMutex;
+    private EventWaitHandle _showEvent;
     private MainWindow _window;
     private readonly bool _demo;
     private readonly bool _selftest;
@@ -31,12 +32,19 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        string instanceSuffix = _selftest ? ".test" : _demo ? ".demo" : string.Empty;
         bool created;
-        _instanceMutex = new Mutex(true, "Local\\OnyxBeam.SingleInstance" + (_selftest ? ".test" : _demo ? ".demo" : string.Empty), out created);
+        _instanceMutex = new Mutex(true, "Local\\OnyxBeam.SingleInstance" + instanceSuffix, out created);
         if (!created)
         {
+            if (!_background && !_selftest) SignalExistingInstance(instanceSuffix);
             Exit();
             return;
+        }
+
+        if (!_selftest)
+        {
+            try { _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\OnyxBeam.ShowMainWindow" + instanceSuffix); } catch { }
         }
 
         FormsApplication.EnableVisualStyles();
@@ -56,6 +64,37 @@ public partial class App : Application
         }
 
         _window = new MainWindow(_demo, _background);
+        StartShowSignalListener(_window, _showEvent);
         _window.Activate();
+    }
+
+    private static void SignalExistingInstance(string suffix)
+    {
+        try
+        {
+            using (var handle = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\OnyxBeam.ShowMainWindow" + suffix))
+                handle.Set();
+        }
+        catch { }
+    }
+
+    private static void StartShowSignalListener(MainWindow mainWindow, EventWaitHandle showEvent)
+    {
+        if (showEvent == null) return;
+        try
+        {
+            var uiQueue = mainWindow.DispatcherQueue;
+            var thread = new Thread(() =>
+            {
+                while (true)
+                {
+                    try { showEvent.WaitOne(); }
+                    catch { break; }
+                    uiQueue.TryEnqueue(() => mainWindow.ShowDashboard());
+                }
+            }) { IsBackground = true, Name = "OnyxBeam.ShowMainWindowListener" };
+            thread.Start();
+        }
+        catch { }
     }
 }

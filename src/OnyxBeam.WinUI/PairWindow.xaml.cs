@@ -6,7 +6,6 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Net;
 using Windows.Storage.Streams;
-using WinRT.Interop;
 
 namespace OnyxBeam;
 
@@ -45,8 +44,6 @@ public sealed partial class PairWindow : Window
     {
         if (_started) return;
         _started = true;
-        IntPtr hwnd = WindowNative.GetWindowHandle(this);
-        Native.HideFromCapture(hwnd);
         Thread worker = new(PairLoop) { IsBackground = true, Name = "OnyxBeam.Pairing" };
         worker.Start();
     }

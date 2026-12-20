@@ -53,7 +53,7 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=v$version" >> $env:GITHUB_OUTPUT
 
-      - name: Run legacy protocol and integration tests
+      - name: Run core protocol and integration tests
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'

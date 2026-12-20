@@ -4,7 +4,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using System.Collections.ObjectModel;
-using System.Drawing;
 using System.Runtime.InteropServices;
 using WinRT.Interop;
 
@@ -16,8 +15,22 @@ public sealed partial class QuickSearchWindow : Window
     private readonly ObservableCollection<AccountItem> _items = new();
     private IntPtr _previousWindow;
     private int _searchSequence;
+    private const int WmClose = 0x0010;
+    private readonly IntPtr _hwnd;
+    private readonly SubclassProc _subclassProc;
     private bool _visible;
     private bool _waiting;
+    private bool _allowClose;
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate IntPtr SubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr subclassId, IntPtr referenceData);
+
+    [DllImport("comctl32.dll", SetLastError = true)]
+    private static extern bool SetWindowSubclass(IntPtr hwnd, SubclassProc callback, UIntPtr subclassId, IntPtr referenceData);
+    [DllImport("comctl32.dll", SetLastError = true)]
+    private static extern bool RemoveWindowSubclass(IntPtr hwnd, SubclassProc callback, UIntPtr subclassId);
+    [DllImport("comctl32.dll")]
+    private static extern IntPtr DefSubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
 
     public QuickSearchWindow()
     {
@@ -28,6 +41,19 @@ public sealed partial class QuickSearchWindow : Window
         _debounce.Interval = TimeSpan.FromMilliseconds(140);
         _debounce.Tick += (_, _) => { _debounce.Stop(); Search(); };
         Activated += QuickSearchWindow_Activated;
+        _hwnd = WindowNative.GetWindowHandle(this);
+        _subclassProc = WindowSubclass;
+        SetWindowSubclass(_hwnd, _subclassProc, new UIntPtr(1), IntPtr.Zero);
+    }
+
+    private IntPtr WindowSubclass(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr subclassId, IntPtr referenceData)
+    {
+        if (message == WmClose && !_allowClose)
+        {
+            HideSearch();
+            return IntPtr.Zero;
+        }
+        return DefSubclassProc(hwnd, message, wParam, lParam);
     }
 
     public void Toggle(IntPtr previousWindow)
@@ -45,7 +71,6 @@ public sealed partial class QuickSearchWindow : Window
         SearchBox.Text = "";
         ResultMessage.Text = "جارٍ الاتصال بحساباتك…";
         IntPtr hwnd = WindowNative.GetWindowHandle(this);
-        Native.HideFromCapture(hwnd);
         ShowNativeWindow(hwnd);
         Activate();
         SearchBox.Focus(FocusState.Programmatic);
@@ -206,6 +231,16 @@ public sealed partial class QuickSearchWindow : Window
         _debounce.Stop();
         if (abort && wasWaiting) Beam.Abort();
         HideNativeWindow(WindowNative.GetWindowHandle(this));
+    }
+
+    public void CloseForExit()
+    {
+        _allowClose = true;
+        _visible = false;
+        _waiting = false;
+        _debounce.Stop();
+        try { RemoveWindowSubclass(_hwnd, _subclassProc, new UIntPtr(1)); } catch { }
+        try { Close(); } catch { }
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => HideSearch();

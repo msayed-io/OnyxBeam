@@ -8,61 +8,44 @@
             <SolidColorBrush x:Key="Onyx.SurfaceElevated" Color="#FF2B1B14" />
             <SolidColorBrush x:Key="Onyx.Accent" Color="#FFDA5A16" />
             <SolidColorBrush x:Key="Onyx.AccentBright" Color="#FFEC722B" />
-            <SolidColorBrush x:Key="Onyx.AccentDeep" Color="#FF9E3C0D" />
             <SolidColorBrush x:Key="Onyx.Label" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="Onyx.LabelSecondary" Color="#B8F0DDD2" />
             <SolidColorBrush x:Key="Onyx.LabelTertiary" Color="#6ED4B9AA" />
             <SolidColorBrush x:Key="Onyx.Border" Color="#804A2A1C" />
             <SolidColorBrush x:Key="Onyx.BorderTop" Color="#52EB7228" />
-            <SolidColorBrush x:Key="Onyx.Separator" Color="#FF341E15" />
-            <SolidColorBrush x:Key="Onyx.Fill" Color="#5C6E3B25" />
             <SolidColorBrush x:Key="Onyx.Green" Color="#FF34D399" />
             <SolidColorBrush x:Key="Onyx.Warning" Color="#FFFFCA3A" />
             <SolidColorBrush x:Key="Onyx.Error" Color="#FFFF3B4E" />
-            <SolidColorBrush x:Key="Onyx.Gray" Color="#FF9E8A80" />
             <LinearGradientBrush x:Key="Onyx.TopGlow" StartPoint="0,0" EndPoint="0,1">
                 <GradientStop Color="#72DA5A16" Offset="0" />
                 <GradientStop Color="#438F4220" Offset="0.35" />
                 <GradientStop Color="#18261610" Offset="0.72" />
                 <GradientStop Color="#00100B09" Offset="1" />
             </LinearGradientBrush>
-            <LinearGradientBrush x:Key="Onyx.CardSheen" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#52EB7228" Offset="0" />
-                <GradientStop Color="#0EDA5A16" Offset="0.10" />
-                <GradientStop Color="#001E1410" Offset="0.48" />
-                <GradientStop Color="#14261610" Offset="1" />
-            </LinearGradientBrush>
             <FontFamily x:Key="Onyx.Font.Sans">ms-appx:///Assets/Fonts/thmanyah_sans_regular.otf#thmanyah sans</FontFamily>
             <FontFamily x:Key="Onyx.Font.SerifText">ms-appx:///Assets/Fonts/thmanyah_serif_text_regular.otf#thmanyah serif text</FontFamily>
             <FontFamily x:Key="Onyx.Font.SerifDisplay">ms-appx:///Assets/Fonts/thmanyah_serif_display_bold.otf#thmanyah serif display</FontFamily>
             <FontFamily x:Key="Onyx.Font.SerifDisplayBlack">ms-appx:///Assets/Fonts/thmanyah_serif_display_black.otf#thmanyah serif display</FontFamily>
             <FontFamily x:Key="Onyx.Font.SerifTextMedium">ms-appx:///Assets/Fonts/thmanyah_serif_text_medium.otf#thmanyah serif text</FontFamily>
-            <x:Double x:Key="Onyx.Radius.Card">26</x:Double>
-            <x:Double x:Key="Onyx.Radius.SheetTop">38</x:Double>
-            <x:Double x:Key="Onyx.Radius.Badge">12</x:Double>
-            <x:Double x:Key="Onyx.Radius.Chip">8</x:Double>
-            <x:Double x:Key="Onyx.Radius.Capsule">999</x:Double>
-            <x:Double x:Key="Onyx.Spacing.Page">28</x:Double>
-            <x:Double x:Key="Onyx.Spacing.Card">22</x:Double>
             <Style x:Key="OnyxCard" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource Onyx.Surface}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource Onyx.Border}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="26" />
-                <Setter Property="Padding" Value="22" />
+                <Setter Property="CornerRadius" Value="20" />
+                <Setter Property="Padding" Value="20" />
             </Style>
-            <Style x:Key="OnyxCapsuleButton" TargetType="Button">
+            <Style x:Key="OnyxButton" TargetType="Button">
                 <Setter Property="Background" Value="#EE1E1410" />
                 <Setter Property="Foreground" Value="{ThemeResource Onyx.Label}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource Onyx.BorderTop}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="999" />
-                <Setter Property="Padding" Value="20,11" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Padding" Value="18,9" />
                 <Setter Property="FontFamily" Value="{ThemeResource Onyx.Font.Sans}" />
                 <Setter Property="FontSize" Value="14" />
                 <Setter Property="FontWeight" Value="SemiBold" />
             </Style>
-            <Style x:Key="OnyxPrimaryButton" TargetType="Button" BasedOn="{StaticResource OnyxCapsuleButton}">
+            <Style x:Key="OnyxPrimaryButton" TargetType="Button" BasedOn="{StaticResource OnyxButton}">
                 <Setter Property="Background" Value="{ThemeResource Onyx.Accent}" />
                 <Setter Property="Foreground" Value="#FFFFFFFF" />
                 <Setter Property="BorderBrush" Value="{ThemeResource Onyx.AccentBright}" />
@@ -71,8 +54,8 @@
                 <Setter Property="Background" Value="#FF160F0C" />
                 <Setter Property="Foreground" Value="{ThemeResource Onyx.Label}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource Onyx.Border}" />
-                <Setter Property="CornerRadius" Value="12" />
-                <Setter Property="Padding" Value="14,10" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Padding" Value="14,8" />
                 <Setter Property="FontFamily" Value="{ThemeResource Onyx.Font.Sans}" />
             </Style>
         </ResourceDictionary>

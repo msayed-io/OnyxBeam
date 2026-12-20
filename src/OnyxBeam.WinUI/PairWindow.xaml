@@ -18,7 +18,7 @@
                 </StackPanel>
                 <TextBox x:Name="ManualIpBox" Style="{StaticResource OnyxTextBox}" PlaceholderText="عنوان IP للهاتف (اختياري)" FlowDirection="LeftToRight" TextChanged="ManualIpBox_TextChanged" Width="350" />
                 <TextBlock Text="يظهر عنوان IP في شاشة الجسر داخل التطبيق. يستمر البحث لمدة دقيقتين." FontFamily="{ThemeResource Onyx.Font.Sans}" FontSize="12" Foreground="{ThemeResource Onyx.LabelTertiary}" TextAlignment="Center" TextWrapping="Wrap" />
-                <Button Content="إلغاء" Style="{StaticResource OnyxCapsuleButton}" Click="CancelButton_Click" HorizontalAlignment="Center" />
+                <Button Content="إلغاء" Style="{StaticResource OnyxButton}" Click="CancelButton_Click" HorizontalAlignment="Center" />
             </StackPanel>
         </ScrollViewer>
     </Grid>

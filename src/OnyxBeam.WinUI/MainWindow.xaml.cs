@@ -25,7 +25,7 @@ public sealed partial class MainWindow : Window
     private const int WmHotkey = 0x0312;
     private const int WmClose = 0x0010;
     private const uint SwHide = 0;
-    private const uint SwShow = 5;
+    private const uint SwRestore = 9;
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
     private readonly bool _demo;
@@ -61,7 +61,6 @@ public sealed partial class MainWindow : Window
         _hwnd = WindowNative.GetWindowHandle(this);
         _subclassProc = WindowSubclass;
         SetWindowSubclass(_hwnd, _subclassProc, new UIntPtr(1), IntPtr.Zero);
-        Native.HideFromCapture(_hwnd);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1080, 800));
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
@@ -199,7 +198,7 @@ public sealed partial class MainWindow : Window
             ContextMenuStrip = menu,
             Visible = true
         };
-        tray.MouseDoubleClick += (_, e) => { if (e.Button == FormsMouseButtons.Left) OpenBeam(); };
+        tray.MouseDoubleClick += (_, e) => { if (e.Button == FormsMouseButtons.Left) ShowDashboard(); };
         return tray;
     }
 
@@ -214,10 +213,12 @@ public sealed partial class MainWindow : Window
         public static readonly System.Windows.Forms.MouseButtons Left = System.Windows.Forms.MouseButtons.Left;
     }
 
-    private void ShowDashboard()
+    public void ShowDashboard()
     {
-        ShowWindow(_hwnd, SwShow);
+        ShowWindow(_hwnd, SwRestore);
+        AppWindow.Show();
         Activate();
+        Native.ForceForeground(_hwnd);
     }
 
     private void OpenBeam()
@@ -241,6 +242,7 @@ public sealed partial class MainWindow : Window
             Toast("تم ربط الهاتف بنجاح.");
             _ = ConnectInBackgroundAsync();
         });
+        _pairWindow.Closed += (_, _) => { _pairWindow = null; };
         _pairWindow.Activate();
     }
 
@@ -430,20 +432,33 @@ public sealed partial class MainWindow : Window
     private void ExitApp()
     {
         _exitRequested = true;
-        try { HotkeyService.Unregister(_hwnd, IdBar); HotkeyService.Unregister(_hwnd, IdQr); } catch { }
-        try { _tray.Visible = false; _tray.Dispose(); _trayIcon.Dispose(); } catch { }
-        Beam.Reset();
         Close();
     }
 
     private void MainWindow_Closed(object sender, WindowEventArgs args)
     {
         _idleTimer.Stop();
-        HotkeyService.Unregister(_hwnd, IdBar);
-        HotkeyService.Unregister(_hwnd, IdQr);
-        RemoveWindowSubclass(_hwnd, _subclassProc, new UIntPtr(1));
+        try { HotkeyService.Unregister(_hwnd, IdBar); HotkeyService.Unregister(_hwnd, IdQr); } catch { }
+        try { RemoveWindowSubclass(_hwnd, _subclassProc, new UIntPtr(1)); } catch { }
         try { _tray.Visible = false; _tray.Dispose(); _trayIcon.Dispose(); } catch { }
+        CloseChildWindows();
         Beam.Reset();
+        Application.Current.Exit();
+        Environment.Exit(0);
+    }
+
+    private void CloseChildWindows()
+    {
+        if (_quickSearch != null)
+        {
+            try { _quickSearch.CloseForExit(); } catch { }
+            _quickSearch = null;
+        }
+        if (_pairWindow != null)
+        {
+            try { _pairWindow.Close(); } catch { }
+            _pairWindow = null;
+        }
     }
 
     private static class StartupService

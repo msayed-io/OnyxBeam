@@ -28,7 +28,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Run legacy protocol and integration tests
+      - name: Run core protocol and integration tests
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
