@@ -115,6 +115,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check out release commit
+        uses: actions/checkout@v4
+
       - name: Download tested runtime bundle
         uses: actions/download-artifact@v4
         with:
