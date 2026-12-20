@@ -68,38 +68,59 @@ jobs:
       - name: Run modern compatibility and hotkey checks
         run: dotnet run --project Tests/ModernCoreChecks/ModernCoreChecks.csproj --configuration Release
 
-      - name: Publish self-contained single-file WinUI 3 executable
+      - name: Publish self-contained WinUI 3 runtime folder
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          dotnet publish src/OnyxBeam.WinUI/OnyxBeam.WinUI.csproj --configuration Release --runtime win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -p:Version=${{ steps.version.outputs.version }} --output dist/OnyxBeam-win-x64
+          dotnet publish src/OnyxBeam.WinUI/OnyxBeam.WinUI.csproj --configuration Release --runtime win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -p:PublishSingleFile=false -p:Version=${{ steps.version.outputs.version }} --output dist/OnyxBeam-win-x64
           if ($LASTEXITCODE -ne 0) { throw "WinUI publish failed with exit code $LASTEXITCODE" }
 
-      - name: Validate and name the single-file EXE
+      - name: Build and smoke-test compressed Windows installer
         id: package
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           $source = 'dist/OnyxBeam-win-x64'
           $exe = Join-Path $source 'OnyxBeam.exe'
-          if (!(Test-Path $exe)) { throw 'Expected single-file OnyxBeam.exe was not published.' }
-          if ((Get-Item $exe).Length -lt 20MB) { throw 'Published EXE is unexpectedly small for the self-contained WinUI runtime.' }
+          if (!(Test-Path $exe)) { throw 'Expected OnyxBeam.exe was not published.' }
           $expectedFonts = @('thmanyah_sans_regular.otf','thmanyah_serif_text_regular.otf','thmanyah_serif_text_medium.otf','thmanyah_serif_display_bold.otf','thmanyah_serif_display_black.otf')
           $sourceFonts = @(Get-ChildItem 'src/OnyxBeam.WinUI/Assets/Fonts' -Filter '*.otf' -Recurse -File)
+          $runtimeFonts = @(Get-ChildItem $source -Filter '*.otf' -Recurse -File)
           if ($sourceFonts.Count -ne 5) { throw "Expected 5 OTF files in source; found $($sourceFonts.Count)." }
+          if ($runtimeFonts.Count -ne 5) { throw "Expected 5 OTF files in install folder; found $($runtimeFonts.Count)." }
           $expectedNames = @($expectedFonts | Sort-Object)
           $sourceNames = @($sourceFonts | ForEach-Object Name | Sort-Object)
-          if (@(Compare-Object $expectedNames $sourceNames).Count -gt 0) { throw 'Source OTF names do not match the five expected fonts.' }
+          $runtimeNames = @($runtimeFonts | ForEach-Object Name | Sort-Object)
+          if (@(Compare-Object $expectedNames $sourceNames).Count -gt 0 -or @(Compare-Object $expectedNames $runtimeNames).Count -gt 0) { throw 'Source or runtime OTF names do not match the five expected fonts.' }
           $version = '${{ steps.version.outputs.version }}'
-          $asset = "OnyxBeam-v$version.exe"
-          Copy-Item -LiteralPath $exe -Destination "dist/$asset" -Force
-          if (!(Test-Path "dist/$asset")) { throw 'Versioned single-file EXE was not created.' }
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed with exit code $LASTEXITCODE" }
+          }
+          if (!(Test-Path $compiler)) { throw 'Inno Setup compiler ISCC.exe was not found.' }
+          $outDir = (Resolve-Path 'dist').Path
+          & $compiler "/DMyAppVersion=$version" "/O$outDir" "/FOnyxBeam-v$version-Setup" 'installer\OnyxBeam.iss'
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE" }
+          $asset = "OnyxBeam-v$version-Setup.exe"
+          $assetPath = Join-Path $outDir $asset
+          if (!(Test-Path $assetPath)) { throw 'Versioned Setup.exe was not created.' }
+          if ((Get-Item $assetPath).Length -gt 180MB) { throw 'Compressed Setup.exe exceeded 180 MB; compression did not reduce the download sufficiently.' }
+          $installDir = Join-Path $env:RUNNER_TEMP "OnyxBeam-InstallSmoke-$version"
+          $install = Start-Process -FilePath $assetPath -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$installDir") -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Silent installer smoke test failed with exit code $($install.ExitCode)" }
+          if (!(Test-Path (Join-Path $installDir 'OnyxBeam.exe'))) { throw 'Installed app executable is missing.' }
+          if (@(Get-ChildItem $installDir -Filter '*.otf' -Recurse -File).Count -ne 5) { throw 'Installed app does not contain all five font files.' }
+          $uninstaller = Join-Path $installDir 'unins000.exe'
+          if (!(Test-Path $uninstaller)) { throw 'Installed app uninstaller is missing.' }
+          $remove = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { throw "Uninstall smoke test failed with exit code $($remove.ExitCode)" }
           "asset=$asset" >> $env:GITHUB_OUTPUT
 
-      - name: Upload versioned single-file EXE
+      - name: Upload compressed Setup.exe
         uses: actions/upload-artifact@v4
         with:
-          name: OnyxBeam-v${{ steps.version.outputs.version }}
+          name: OnyxBeam-Setup-v${{ steps.version.outputs.version }}
           path: dist/${{ steps.package.outputs.asset }}
           if-no-files-found: error
           retention-days: 90
@@ -114,10 +135,10 @@ jobs:
       - name: Check out release commit
         uses: actions/checkout@v4
 
-      - name: Download tested single-file EXE
+      - name: Download tested installer
         uses: actions/download-artifact@v4
         with:
-          name: OnyxBeam-v${{ needs.build-and-test.outputs.version }}
+          name: OnyxBeam-Setup-v${{ needs.build-and-test.outputs.version }}
           path: release-bundle
 
       - name: Create GitHub release after successful tests and build
@@ -130,5 +151,5 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $assetPath = Join-Path 'release-bundle' $env:RELEASE_ASSET
           if (!(Test-Path $assetPath)) { throw "Release bundle not found: $assetPath" }
-          gh release create $env:RELEASE_TAG $assetPath --title "OnyxBeam $env:RELEASE_TAG" --notes "Automated self-contained single-file WinUI 3 executable for Windows x64. Bundled dependencies are extracted to a temporary directory on first launch. This is a direct EXE download, not an MSIX installer." --target $env:GITHUB_SHA
+          gh release create $env:RELEASE_TAG $assetPath --title "OnyxBeam $env:RELEASE_TAG" --notes "Compressed Windows Setup installer for OnyxBeam. It installs the app, creates a Start Menu shortcut, and includes an uninstaller. The download is compressed; the installed app includes the self-contained WinUI runtime." --target $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw "GitHub Release creation failed with exit code $LASTEXITCODE" }
